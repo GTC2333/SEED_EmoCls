@@ -1,0 +1,111 @@
+# Default configuration for SEED EEG emotion classification
+
+# Dataset configuration
+dataset:
+  name: "SEED"
+  data_path: "./data/SEED"
+  subjects: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+  sessions: [1, 2, 3]
+  emotions: ["positive", "neutral", "negative"]
+  num_classes: 3
+  sampling_rate: 200  # Hz
+  channels: 62
+
+# Preprocessing configuration
+preprocessing:
+  filter:
+    low_freq: 1.0   # Hz
+    high_freq: 75.0 # Hz
+    notch_freq: 50.0 # Hz
+  
+  segmentation:
+    window_size: 4.0  # seconds
+    overlap: 0.5      # 50% overlap
+  
+  normalization:
+    method: "z_score"  # Options: z_score, min_max, robust
+  
+  artifact_removal:
+    method: "ica"      # Options: ica, ssp, none
+    n_components: 20
+
+# Feature extraction configuration
+features:
+  types: ["de", "psd", "time_domain"]
+  
+  de:  # Differential Entropy
+    bands:
+      delta: [1, 4]
+      theta: [4, 8]
+      alpha: [8, 14]
+      beta: [14, 31]
+      gamma: [31, 50]
+  
+  psd:  # Power Spectral Density
+    method: "welch"
+    nperseg: 256
+    
+  time_domain:
+    features: ["mean", "std", "skewness", "kurtosis", "hjorth"]
+
+# Model configuration
+model:
+  type: "cnn_lstm"  # Options: cnn, lstm, cnn_lstm, transformer, svm, rf
+  
+  cnn:
+    conv_layers: [64, 128, 256]
+    kernel_sizes: [3, 3, 3]
+    dropout: 0.3
+  
+  lstm:
+    hidden_size: 128
+    num_layers: 2
+    dropout: 0.3
+    bidirectional: true
+  
+  transformer:
+    d_model: 256
+    nhead: 8
+    num_layers: 6
+    dropout: 0.1
+  
+  classifier:
+    hidden_dims: [512, 256]
+    dropout: 0.5
+
+# Training configuration
+training:
+  batch_size: 32
+  epochs: 100
+  learning_rate: 0.001
+  optimizer: "adam"
+  scheduler: "cosine"
+  early_stopping:
+    patience: 10
+    min_delta: 0.001
+  
+  validation:
+    split: 0.2
+    strategy: "subject_independent"  # Options: random, subject_independent, session_independent
+  
+  loss_function: "cross_entropy"
+  metrics: ["accuracy", "f1_score", "precision", "recall"]
+
+# Experiment configuration
+experiment:
+  name: "seed_emotion_classification"
+  save_dir: "./experiments"
+  log_interval: 10
+  save_model: true
+  tensorboard: true
+  
+  cross_validation:
+    enabled: true
+    folds: 5
+    strategy: "subject_wise"  # Options: random, subject_wise, session_wise
+
+# Hardware configuration
+hardware:
+  device: "auto"  # Options: auto, cpu, cuda, mps
+  num_workers: 4
+  pin_memory: true
